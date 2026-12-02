@@ -1,126 +1,242 @@
+
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+);
+
 export default function Home() {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [user, setUser] = useState(null);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user || null);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user || null);
+      }
+    );
+
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function handleAuth(e) {
+    e.preventDefault();
+    setLoading(true);
+    setMessage("");
+
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+        if (error) throw error;
+
+        if (!data.session) {
+          setMessage("Account created! Please check your email to confirm your account.");
+        } else {
+          setMessage("Account created successfully!");
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+      }
+    } catch (error) {
+      setMessage(error.message);
+    }
+
+    setLoading(false);
+  }
+
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    setUser(null);
+  }
+
+  const styles = {
+    page: {
+      minHeight: "100vh",
+      background: "#f7f8fc",
+      fontFamily: "Arial, sans-serif",
+      color: "#172033",
+      padding: "25px",
+    },
+    card: {
+      maxWidth: "440px",
+      margin: "65px auto",
+      background: "white",
+      padding: "38px",
+      borderRadius: "18px",
+      boxShadow: "0 12px 40px rgba(0,0,0,0.08)",
+    },
+    input: {
+      width: "100%",
+      padding: "14px",
+      marginTop: "9px",
+      marginBottom: "18px",
+      border: "1px solid #dce1e9",
+      borderRadius: "9px",
+      fontSize: "15px",
+      boxSizing: "border-box",
+    },
+    button: {
+      width: "100%",
+      padding: "15px",
+      background: "#f36b21",
+      color: "white",
+      border: "none",
+      borderRadius: "9px",
+      fontSize: "16px",
+      fontWeight: "bold",
+      cursor: "pointer",
+    },
+  };
+
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#0b0b0f",
-        color: "white",
-        fontFamily: "Arial, sans-serif",
-        padding: "60px 20px",
+    <main style={styles.page}>
+      <header style={{
+        maxWidth: "1100px",
+        margin: "auto",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+      }}>
+        <h2 style={{ color: "#f36b21" }}>AMT VOICE AI</h2>
+        <span>AI Calling Platform</span>
+      </header>
+
+      {!user ? (
+        <section style={styles.card}>
+          <div style={{ textAlign: "center" }}>
+            <h1 style={{ fontSize: "30px", marginBottom: "8px" }}>
+              {mode === "login" ? "Welcome Back" : "Create Account"}
+            </h1>
+            <p style={{ color: "#687386" }}>
+              {mode === "login"
+                ? "Login to your AI Calling Dashboard"
+                : "Get started with AMT Voice AI"}
+            </p>
+          </div>
+
+          <form onSubmit={handleAuth}>
+            <label>Email Address</label>
+            <input
+              style={styles.input}
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <label>Password</label>
+            <input
+              style={styles.input}
+              type="password"
+              placeholder="Minimum 6 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={6}
+              required
+            />
+
+            <button style={styles.button} disabled={loading}>
+              {loading
+                ? "Please wait..."
+                : mode === "login"
+                ? "Login"
+                : "Create Account"}
+            </button>
+          </form>
+
+          {message && (
+            <p style={{ color: "#d35400", marginTop: "18px" }}>
+              {message}
+            </p>
+          )}
+
+          <p style={{ textAlign: "center", marginTop: "25px" }}>
+            {mode === "login"
+              ? "New to AMT Voice AI? "
+              : "Already have an account? "}
+            <button
+              onClick={() => {
+                setMode(mode === "login" ? "signup" : "login");
+                setMessage("");
+              }}
+              style={{
+                border: "none",
+                background: "none",
+                color: "#f36b21",
+                fontWeight: "bold",
+                cursor: "pointer",
+              }}
+            >
+              {mode === "login" ? "Sign Up" : "Login"}
+            </button>
+          </p>
+        </section>
+      ) : (
+        <section style={{
+          maxWidth: "1000px",
+          margin: "55px auto",
+          background: "white",
+          padding: "35px",
+          borderRadius: "18px",
+        }}>
+          <h1>Welcome to AMT Voice AI</h1>
+          <p>Logged in as: {user.email}</p>
+
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "18px",
+            marginTop: "30px",
+          }}>
+            {["Outbound AI Calling", "Inbound AI Calling", "Call History", "Usage & Credits"].map((item) => (
+              <div key={item} style={{
+                padding: "25px",
+                background: "#fff5ef",
+                borderRadius: "12px",
+                fontWeight: "bold",
+              }}>
+                {item}
+                <p style={{ fontWeight: "normal", color: "#687386" }}>
+                  Coming soon
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <button
+            onClick={handleLogout}
+            style={{ ...styles.button, marginTop: "30px", maxWidth: "180px" }}
+          >
+            Logout
+          </button>
+        </section>
+      )}
+
+      <footer style={{
         textAlign: "center",
-      }}
-    >
-      <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-        <p style={{ color: "#ff6b00", fontWeight: "bold" }}>
-          AMT VOICE AI
-        </p>
-
-        <h1
-          style={{
-            fontSize: "52px",
-            lineHeight: "1.1",
-            margin: "20px 0",
-          }}
-        >
-          AI Calling for Your Business
-        </h1>
-
-        <p
-          style={{
-            fontSize: "20px",
-            color: "#b5b5b5",
-            lineHeight: "1.6",
-          }}
-        >
-          Automate your business calls with AI.
-          <br />
-          Make Outbound Calls & Handle Inbound Calls.
-        </p>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "15px",
-            justifyContent: "center",
-            marginTop: "35px",
-            flexWrap: "wrap",
-          }}
-        >
-          <button
-            style={{
-              background: "#ff6b00",
-              color: "white",
-              border: "none",
-              padding: "15px 30px",
-              borderRadius: "8px",
-              fontSize: "16px",
-              fontWeight: "bold",
-            }}
-          >
-            Get Started
-          </button>
-
-          <button
-            style={{
-              background: "transparent",
-              color: "white",
-              border: "1px solid #555",
-              padding: "15px 30px",
-              borderRadius: "8px",
-              fontSize: "16px",
-            }}
-          >
-            Login
-          </button>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "20px",
-            marginTop: "70px",
-            justifyContent: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          <div
-            style={{
-              background: "#15151c",
-              padding: "30px",
-              borderRadius: "15px",
-              width: "300px",
-            }}
-          >
-            <h2>📞 Outbound AI</h2>
-            <p style={{ color: "#aaa" }}>
-              Let AI automatically call your leads and customers.
-            </p>
-          </div>
-
-          <div
-            style={{
-              background: "#15151c",
-              padding: "30px",
-              borderRadius: "15px",
-              width: "300px",
-            }}
-          >
-            <h2>☎️ Inbound AI</h2>
-            <p style={{ color: "#aaa" }}>
-              Let AI answer incoming business calls automatically.
-            </p>
-          </div>
-        </div>
-
-        <p
-          style={{
-            marginTop: "60px",
-            color: "#777",
-          }}
-        >
-          Hindi • English • Marathi
-        </p>
-      </div>
+        color: "#8992a3",
+        marginTop: "55px",
+      }}>
+        © 2026 AMT Voice AI. All rights reserved.
+      </footer>
     </main>
   );
 }
