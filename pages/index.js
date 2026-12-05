@@ -37,6 +37,17 @@ export default function Home() {
   const [leadPhone, setLeadPhone] = useState("");
   const [leadAgent, setLeadAgent] = useState("");
   const [leadNotes, setLeadNotes] = useState("");
+  const [profileName, setProfileName] = useState("");
+const [profileCategory, setProfileCategory] = useState("");
+const [profileDescription, setProfileDescription] = useState("");
+const [profileWebsite, setProfileWebsite] = useState("");
+const [profileLocation, setProfileLocation] = useState("");
+const [profileServices, setProfileServices] = useState("");
+const [profileProducts, setProfileProducts] = useState("");
+const [profilePricing, setProfilePricing] = useState("");
+const [profileHours, setProfileHours] = useState("");
+const [profileFaqs, setProfileFaqs] = useState("");
+const [profileInstructions, setProfileInstructions] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -51,7 +62,10 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (user) loadData();
+    if (user) {
+  loadData();
+  loadBusinessProfile();
+}
   }, [user]);
 
   async function loadData() {
@@ -65,6 +79,69 @@ export default function Home() {
     if (!leadResult.error) setLeads(leadResult.data || []);
     if (!callResult.error) setCalls(callResult.data || []);
   }
+  
+async function loadBusinessProfile() {
+  if (!user) return;
+
+  const { data, error } = await supabase
+    .from("business_profiles")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    setMessage(error.message);
+    return;
+  }
+
+  if (data) {
+    setProfileName(data.business_name || "");
+    setProfileCategory(data.business_category || "");
+    setProfileDescription(data.business_description || "");
+    setProfileWebsite(data.website || "");
+    setProfileLocation(data.business_location || "");
+    setProfileServices(Array.isArray(data.services) ? data.services.join("\n") : "");
+    setProfileProducts(Array.isArray(data.products) ? data.products.join("\n") : "");
+    setProfilePricing(Array.isArray(data.pricing_details) ? data.pricing_details.join("\n") : "");
+    setProfileHours(Array.isArray(data.working_hours) ? data.working_hours.join("\n") : "");
+    setProfileFaqs(Array.isArray(data.faqs) ? data.faqs.join("\n") : "");
+    setProfileInstructions(data.additional_instructions || "");
+  }
+}
+
+async function saveBusinessProfile() {
+  if (!user) return;
+
+  setLoading(true);
+  setMessage("");
+
+  const { error } = await supabase
+    .from("business_profiles")
+    .upsert({
+      user_id: user.id,
+      business_name: profileName,
+      business_category: profileCategory,
+      business_description: profileDescription,
+      website: profileWebsite,
+      business_location: profileLocation,
+      services: profileServices.split("\n").filter(Boolean),
+      products: profileProducts.split("\n").filter(Boolean),
+      pricing_details: profilePricing.split("\n").filter(Boolean),
+      working_hours: profileHours.split("\n").filter(Boolean),
+      faqs: profileFaqs.split("\n").filter(Boolean),
+      additional_instructions: profileInstructions,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+
+  if (error) {
+    setMessage(error.message);
+  } else {
+    setMessage("Business Profile saved successfully!");
+  }
+
+  setLoading(false);
+}
+
 
   async function handleAuth(e) {
     e.preventDefault();
