@@ -423,6 +423,55 @@ async function saveBusinessProfile() {
             ))}
         </section>
       )}
+      {tab === "profile" && (
+        <>
+          <section style={styles.card}>
+            <h2>Business Profile</h2>
+            <p style={styles.muted}>
+              Add your business information. Your AI agents will use this information for inbound and outbound calls.
+            </p>
+
+            <form onSubmit={(e) => { e.preventDefault(); saveBusinessProfile(); }}>
+              <label>Business Name</label>
+              <input style={styles.input} required value={profileName} onChange={e => setProfileName(e.target.value)} placeholder="Your business name" />
+
+              <label>Business Category</label>
+              <input style={styles.input} value={profileCategory} onChange={e => setProfileCategory(e.target.value)} placeholder="e.g. Real Estate, Hospital, Education" />
+
+              <label>Business Description</label>
+              <textarea style={styles.input} value={profileDescription} onChange={e => setProfileDescription(e.target.value)} placeholder="Describe your business and what you do" />
+
+              <label>Website</label>
+              <input style={styles.input} value={profileWebsite} onChange={e => setProfileWebsite(e.target.value)} placeholder="https://example.com" />
+
+              <label>Business Location</label>
+              <input style={styles.input} value={profileLocation} onChange={e => setProfileLocation(e.target.value)} placeholder="City, State" />
+
+              <label>Services (one per line)</label>
+              <textarea style={styles.input} value={profileServices} onChange={e => setProfileServices(e.target.value)} placeholder="Service 1&#10;Service 2" />
+
+              <label>Products (one per line)</label>
+              <textarea style={styles.input} value={profileProducts} onChange={e => setProfileProducts(e.target.value)} placeholder="Product 1&#10;Product 2" />
+
+              <label>Pricing Details</label>
+              <textarea style={styles.input} value={profilePricing} onChange={e => setProfilePricing(e.target.value)} placeholder="Prices, packages and offers" />
+
+              <label>Working Hours</label>
+              <textarea style={styles.input} value={profileHours} onChange={e => setProfileHours(e.target.value)} placeholder="Monday to Saturday, 10 AM to 7 PM" />
+
+              <label>Frequently Asked Questions (one per line)</label>
+              <textarea style={styles.input} value={profileFaqs} onChange={e => setProfileFaqs(e.target.value)} placeholder="Question and answer details" />
+
+              <label>Additional AI Instructions</label>
+              <textarea style={styles.input} value={profileInstructions} onChange={e => setProfileInstructions(e.target.value)} placeholder="How should your AI talk to customers? What should it ask? What should it avoid promising?" />
+
+              <button style={styles.button} type="submit" disabled={loading}>
+                {loading ? "Saving..." : "Save Business Profile"}
+              </button>
+            </form>
+          </section>
+        </>
+      )}
 
       <footer style={{ textAlign: "center", color: "#8a93a3", padding: 25 }}>
         © 2026 AMT Voice AI. All rights reserved.
