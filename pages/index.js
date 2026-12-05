@@ -229,6 +229,7 @@ async function saveBusinessProfile() {
     ["agents", "AI Agents"],
     ["leads", "Leads"],
     ["calls", "Call History"]
+    ["profile", "Business Profile"],
   ];
 
   if (!user) {
